@@ -1,0 +1,22 @@
+digraph data_model {
+    graph [rankdir=TB, bgcolor="#ffffff", pad=0.28, nodesep=0.48, ranksep=0.62]
+    node [shape=box, style="rounded,filled", fontname="Arial", fontsize=12,
+          color="#35546d", fillcolor="#f5f8fc", fontcolor="#152b3c", margin="0.19,0.12"]
+    edge [fontname="Arial", fontsize=10, color="#50677a", fontcolor="#314b60", arrowsize=0.72]
+
+    manufacturer [label="Manufacturer\nПроизводитель\l\nPK  id\l      name\l"]
+    category [label="Category\nКатегория\l\nPK  id\l      name\l"]
+    user [label="User\nПользователь Django\l\nPK  id\l      username\l", fillcolor="#fff4dd", color="#8c6427"]
+    machine [label="Machine\nКарточка техники\l\nPK  id\lFK  manufacturer_id\lFK  category_id\lFK  owner_id\l      model_name\l      status\l", fillcolor="#e8f4ec", color="#3a7250"]
+    characteristic [label="TechnicalCharacteristic\nХарактеристика\l\nPK  id\lFK  machine_id\l      name\l      value\l      unit\l"]
+    decision [label="ModerationDecision\nРешение модератора\l\nPK  id\lFK  machine_id\lFK  moderator_id\l      outcome\l      comment\l      decided_at\l"]
+
+    { rank=same; manufacturer; category; user }
+    { rank=same; characteristic; decision }
+    manufacturer -> machine [label="  1 → 0..*"]
+    category -> machine [label="  1 → 0..*"]
+    user -> machine [label="  1 → 0..*"]
+    machine -> characteristic [label="  1 → 0..*"]
+    machine -> decision [label="  1 → 0..*"]
+    user -> decision [label="  1 → 0..*", minlen=2]
+}

@@ -1,0 +1,20 @@
+digraph components {
+    graph [rankdir=TB, bgcolor="#ffffff", pad=0.28, nodesep=0.45, ranksep=0.60]
+    node [shape=box, style="rounded,filled", fontname="Arial", fontsize=13,
+          color="#35546d", fillcolor="#f5f8fc", fontcolor="#152b3c", margin="0.20,0.12"]
+    edge [fontname="Arial", fontsize=10, color="#50677a", fontcolor="#314b60", arrowsize=0.72]
+
+    frontend [label="React\nКаталог, редактор, модератор", fillcolor="#e8f4ec", color="#3a7250"]
+    api [label="Django REST Framework\nHTTP API, аутентификация, права и валидация"]
+    catalog [label="catalog\nКарточки, справочники, поиск"]
+    moderation [label="moderation\nСтатусы и решения модератора"]
+    db [shape=cylinder, style=filled, label="Общая база данных\nSQLite для разработки", fillcolor="#fff4dd", color="#8c6427"]
+
+    frontend -> api [label="  HTTP / JSON"]
+    api -> catalog
+    api -> moderation
+    { rank=same; catalog; moderation }
+    moderation -> catalog [constraint=false, label="  Карточки  "]
+    catalog -> db [label="  Django ORM"]
+    moderation -> db [label="  Django ORM"]
+}

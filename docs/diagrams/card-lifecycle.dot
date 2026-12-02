@@ -1,0 +1,17 @@
+digraph card_lifecycle {
+    graph [rankdir=TB, bgcolor="#ffffff", pad=0.28, nodesep=0.52, ranksep=0.67]
+    node [shape=box, style="rounded,filled", fontname="Arial", fontsize=13,
+          color="#35546d", fillcolor="#f5f8fc", fontcolor="#152b3c", margin="0.21,0.13"]
+    edge [fontname="Arial", fontsize=10, color="#50677a", fontcolor="#314b60", arrowsize=0.72]
+
+    draft [label="Черновик\ndraft"]
+    pending [label="На проверке\npending_review"]
+    published [label="Опубликована\npublished", fillcolor="#e8f4ec", color="#3a7250"]
+    returned [label="На доработке\nchanges_requested", fillcolor="#fff4dd", color="#8c6427"]
+
+    draft -> pending [label="  Редактор отправляет на проверку"]
+    { rank=same; published; returned }
+    pending -> published [label="Модератор публикует"]
+    pending -> returned [label="Модератор возвращает\nс комментарием"]
+    returned -> pending [constraint=false, label="Редактор исправляет\nи отправляет повторно"]
+}
