@@ -4,6 +4,7 @@ import {
   createBrowserRouter,
   isRouteErrorResponse,
   Link,
+  NavLink,
   Outlet,
   ScrollRestoration,
   useLocation,
@@ -18,6 +19,8 @@ import {
 } from './api.js';
 import headerImage from './assets/catalog-header.jpg';
 import { CatalogPage } from './catalog.jsx';
+import { loadDraftForm, loadEditor, submitDraft, submitSession } from './editor-api.js';
+import { DraftPage, EditorPage } from './editor.jsx';
 import { MachinePage } from './machine.jsx';
 import './styles.css';
 
@@ -43,7 +46,10 @@ function Layout() {
       <a className="skip-link" href="#main-content">К содержимому</a>
       <div className="catalog-shell">
         <header className="catalog-masthead">
-          <h1><Link to="/">Сельхозтехника. <span>Каталог</span></Link></h1>
+          <div className="catalog-masthead-title">
+            <h1><Link to="/">Сельхозтехника. <span>Каталог</span></Link></h1>
+            <NavLink to="/editor" className="catalog-text-button">Редактору</NavLink>
+          </div>
           <div className="catalog-illustration" aria-hidden="true">
             <img src={headerImage} alt="" width="840" height="280" />
           </div>
@@ -63,16 +69,20 @@ function PageLoading() {
 
 function PageError() {
   const error = useRouteError();
-  const { state } = useLocation();
+  const { pathname, state } = useLocation();
   const revalidator = useRevalidator();
   const status = isRouteErrorResponse(error) ? error.status : null;
 
   if (status === 404 || status === 400) {
+    const inEditor = pathname.startsWith('/editor/');
     return (
       <section className="page-status">
         <h2>{status === 404 ? 'Страница не найдена' : 'Некорректные фильтры'}</h2>
-        <Link to={{ pathname: '/', search: state?.catalogSearch ?? '' }} className="catalog-text-button">
-          Вернуться к каталогу
+        <Link
+          to={inEditor ? '/editor' : { pathname: '/', search: state?.catalogSearch ?? '' }}
+          className="catalog-text-button"
+        >
+          {inEditor ? 'Вернуться к черновикам' : 'Вернуться к каталогу'}
         </Link>
       </section>
     );
@@ -119,6 +129,16 @@ const router = createBrowserRouter([
         element: <MachinePage />,
         errorElement: <PageError />,
         hydrateFallbackElement: <PageLoading />,
+      },
+      {
+        path: 'editor',
+        errorElement: <PageError />,
+        hydrateFallbackElement: <PageLoading />,
+        children: [
+          { index: true, loader: loadEditor, action: submitSession, element: <EditorPage /> },
+          { path: 'new', loader: loadDraftForm, action: submitDraft, element: <DraftPage /> },
+          { path: 'drafts/:id', loader: loadDraftForm, action: submitDraft, element: <DraftPage /> },
+        ],
       },
       { path: '*', loader: () => { throw new Response(null, { status: 404 }); }, errorElement: <PageError /> },
     ],

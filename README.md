@@ -50,6 +50,27 @@ npm run dev --prefix frontend
 
 Для проверки собранного интерфейса выполните `npm run build --prefix frontend`, затем `npm run preview --prefix frontend`. [Предпросмотр на порту 4173](http://127.0.0.1:4173/) использует тот же Django-сервер.
 
+## Рабочее место редактора
+
+Выполните `migrate`, чтобы создать таблицу сессий в существующей базе. Для создания локальной учётной записи редактора выполните следующий код в `.\.venv\Scripts\python.exe manage.py shell`.
+
+```python
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Group
+
+editor = get_user_model().objects.create_user(username="editor")
+group, _ = Group.objects.get_or_create(name="Editors")
+editor.groups.add(group)
+```
+
+Выйдите из Django shell и задайте пароль. Команда запросит его интерактивно.
+
+```powershell
+.\.venv\Scripts\python.exe manage.py changepassword editor
+```
+
+Запустите Django и React, откройте [рабочее место редактора](http://127.0.0.1:5173/editor) или нажмите «Редактору» в шапке каталога. После входа можно создавать черновики, выбирать категорию и производителя из справочников, менять характеристики и удалять свои черновики. Публичный каталог показывает только опубликованные карточки.
+
 ## Публичный API
 
 После подготовки базы запустите сервер из корня репозитория.

@@ -1,8 +1,9 @@
 from decimal import Decimal
 
+from django.db import transaction
 from rest_framework import serializers
 
-from .models import Category, Machine, Manufacturer, TechnicalCharacteristic
+from .models import Category, Machine, MachineStatus, Manufacturer, TechnicalCharacteristic
 
 
 MAX_SQLITE_ID = 2**63 - 1
@@ -40,6 +41,48 @@ class MachineDetailSerializer(MachineListSerializer):
 
     class Meta(MachineListSerializer.Meta):
         fields = MachineListSerializer.Meta.fields + ("characteristics",)
+
+
+class EditorCredentialsSerializer(serializers.Serializer):
+    username = serializers.CharField(max_length=150)
+    password = serializers.CharField(trim_whitespace=False, write_only=True)
+
+
+class DraftSerializer(serializers.ModelSerializer):
+    category = serializers.PrimaryKeyRelatedField(
+        queryset=Category.objects.all(),
+        pk_field=serializers.IntegerField(min_value=1, max_value=MAX_SQLITE_ID),
+    )
+    manufacturer = serializers.PrimaryKeyRelatedField(
+        queryset=Manufacturer.objects.all(),
+        pk_field=serializers.IntegerField(min_value=1, max_value=MAX_SQLITE_ID),
+    )
+    characteristics = TechnicalCharacteristicSerializer(many=True, required=False)
+
+    class Meta:
+        model = Machine
+        fields = ("id", "model_name", "category", "manufacturer", "characteristics")
+
+    @transaction.atomic
+    def create(self, validated_data):
+        characteristics = validated_data.pop("characteristics", [])
+        draft = Machine.objects.create(status=MachineStatus.DRAFT, **validated_data)
+        self.add_characteristics(draft, characteristics)
+        return draft
+
+    def update(self, instance, validated_data):
+        characteristics = validated_data.pop("characteristics", None)
+        instance = super().update(instance, validated_data)
+        if characteristics is not None:
+            instance.characteristics.all().delete()
+            self.add_characteristics(instance, characteristics)
+        return instance
+
+    @staticmethod
+    def add_characteristics(draft, characteristics):
+        TechnicalCharacteristic.objects.bulk_create(
+            TechnicalCharacteristic(machine=draft, **item) for item in characteristics
+        )
 
 
 class MachineSummarySerializer(MachineListSerializer):
