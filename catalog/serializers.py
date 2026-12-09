@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from rest_framework import serializers
 
 from .models import Category, Machine, Manufacturer, TechnicalCharacteristic
@@ -40,9 +42,37 @@ class MachineDetailSerializer(MachineListSerializer):
         fields = MachineListSerializer.Meta.fields + ("characteristics",)
 
 
+class MachineSummarySerializer(MachineListSerializer):
+    primary_characteristic = serializers.SerializerMethodField()
+
+    def get_primary_characteristic(self, machine):
+        if machine.summary_characteristics:
+            return TechnicalCharacteristicSerializer(machine.summary_characteristics[0]).data
+        return None
+
+    class Meta(MachineListSerializer.Meta):
+        fields = MachineListSerializer.Meta.fields + ("primary_characteristic",)
+
+
 class MachineListParamsSerializer(serializers.Serializer):
     search = serializers.CharField(required=False, allow_blank=True, max_length=150)
     category = serializers.IntegerField(required=False, min_value=1, max_value=MAX_SQLITE_ID)
     manufacturer = serializers.IntegerField(
         required=False, min_value=1, max_value=MAX_SQLITE_ID
     )
+    min_power = serializers.DecimalField(
+        required=False, max_digits=12, decimal_places=2, min_value=Decimal(0)
+    )
+    max_power = serializers.DecimalField(
+        required=False, max_digits=12, decimal_places=2, min_value=Decimal(0)
+    )
+    drive = serializers.CharField(required=False, max_length=255)
+    summary = serializers.BooleanField(required=False, default=False)
+
+    def validate(self, attrs):
+        if "min_power" in attrs and "max_power" in attrs:
+            if attrs["min_power"] > attrs["max_power"]:
+                raise serializers.ValidationError(
+                    {"max_power": "Верхняя граница мощности должна быть не меньше нижней."}
+                )
+        return attrs
